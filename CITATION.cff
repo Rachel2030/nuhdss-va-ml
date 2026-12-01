@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the manuscript below."
+title: "Machine learning for verbal-autopsy cause-of-death classification (NUHDSS): analysis code"
+type: software
+authors:
+  - family-names: Odhiambo
+    given-names: Rachel
+    affiliation: "African Population and Health Research Center (APHRC), Nairobi, Kenya"
+    email: rodhiambo@aphrc.org
+repository-code: "https://github.com/Rachel2030/nuhdss-va-ml"
+license: MIT
+keywords:
+  - verbal autopsy
+  - cause of death
+  - machine learning
+  - InterVA
+  - NUHDSS
+  - Nairobi
+  - R
+preferred-citation:
+  type: article
+  title: "Machine Learning Approaches for Verbal-Autopsy Cause-of-Death Classification: Evidence from the Nairobi Urban Health and Demographic Surveillance System (NUHDSS)"
+  authors:
+    - family-names: Odhiambo
+      given-names: Rachel
+  status: submitted
+  journal: "PLOS ONE"
