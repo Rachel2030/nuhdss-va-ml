@@ -13,3 +13,9 @@ outputs/
 .Rproj.user/
 *.Rproj
 .DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/

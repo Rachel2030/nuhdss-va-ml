@@ -16,6 +16,8 @@ keywords:
   - InterVA
   - NUHDSS
   - Nairobi
+  - Python
+  - scikit-learn
   - R
 preferred-citation:
   type: article

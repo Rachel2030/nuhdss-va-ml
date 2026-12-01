@@ -1,6 +1,14 @@
 # Analysis methods
 
-This document describes each step of the pipeline and the script that implements it. All settings referred to below are defined in `R/00_setup.R`.
+This document describes each step of the analysis. The manuscript analysis was run in Python (scikit-learn, `python/`); an equivalent R implementation is in `R/`. All settings referred to below are defined in `python/config.py` and `R/00_setup.R`.
+
+| Step | Python | R |
+|---|---|---|
+| Sample, outcome, predictors | `01_data_cleaning.py` | `01_data_preparation.R` |
+| Descriptives, InterVA agreement | `02_eda.py` | `02_descriptives.R`, `03_interva_agreement.R` |
+| Model training | `03_model_training.py` | `04_model_training.R` |
+| Evaluation, interpretability | `04_evaluation.py` | `05_evaluation.R`, `06_interpretability.R` |
+| Four-category robustness check | `05_robustness_4class.py` | `07_robustness_4class.R` |
 
 ## 1. Data source
 
@@ -75,12 +83,14 @@ Among deaths with a definitive physician cause, the script reports:
 
 | Model | Implementation | Tuning grid |
 |---|---|---|
-| Multinomial logistic regression | `nnet::multinom`, predictors standardised | none |
-| Ridge logistic regression | `glmnet`, `alpha = 0` | C ∈ {0.01, 0.1, 1, 10} |
-| Elastic-net logistic regression | `glmnet`, `alpha` = l1 ratio | C ∈ {0.1, 1, 10} × l1 ratio ∈ {0.2, 0.5, 0.8} |
-| Random Forest | `ranger`, 300 trees, mtry = √p, Gini importance | max depth ∈ {8, 12, unrestricted} |
+| Model | Python (scikit-learn) | R | Tuning grid |
+|---|---|---|---|
+| Multinomial logistic regression | `LogisticRegression`, no penalty, standardised predictors | `nnet::multinom`, standardised predictors | none |
+| Ridge logistic regression | `LogisticRegression`, L2 penalty | `glmnet`, `alpha = 0` | C ∈ {0.01, 0.1, 1, 10} |
+| Elastic-net logistic regression | `LogisticRegression`, elastic-net penalty, `saga` solver | `glmnet`, `alpha` = l1 ratio | C ∈ {0.1, 1, 10} × l1 ratio ∈ {0.2, 0.5, 0.8} |
+| Random Forest | `RandomForestClassifier`, 300 trees, `max_features="sqrt"`, Gini | `ranger`, 300 trees, mtry = √p, Gini importance | max depth ∈ {8, 12, unrestricted} |
 
-The penalty is specified as an inverse regularisation strength C, as in the manuscript, and converted to the glmnet penalty with λ = 1 / (C × n).
+The penalty is specified as an inverse regularisation strength C, as in scikit-learn. In R it is converted to the glmnet penalty with λ = 1 / (C × n).
 
 Final models are refit on the full oversampled training set with the selected settings.
 
@@ -99,7 +109,7 @@ Precision is set to 0 for a class the model never predicts. Row-normalised confu
 ## 8. Interpretability (`06_interpretability.R`)
 
 * **Random Forest:** mean decrease in Gini impurity, top 15 predictors (Figure 9).
-* **Multinomial logistic regression:** coefficients on standardised predictors, top 7 by absolute value for each class (Figure 10). These are log-odds relative to the reference class, Communicable.
+* **Multinomial logistic regression:** coefficients on standardised predictors, top 7 by absolute value for each class (Figure 10). scikit-learn estimates one coefficient vector per class (symmetric softmax parameterisation); the R version (`nnet`) reports log-odds relative to the reference class, Communicable.
 
 ## 9. Robustness check (`07_robustness_4class.R`)
 

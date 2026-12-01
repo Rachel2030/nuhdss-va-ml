@@ -1,9 +1,11 @@
 # Machine learning for verbal-autopsy cause-of-death classification (NUHDSS)
 
-R code accompanying the manuscript:
+Python and R code accompanying the manuscript:
 
 > **Machine Learning Approaches for Verbal-Autopsy Cause-of-Death Classification: Evidence from the Nairobi Urban Health and Demographic Surveillance System (NUHDSS)**
 > Odhiambo R, et al. (submitted to *PLOS ONE*).
+
+The analysis in the manuscript was carried out in **Python (scikit-learn)**; the Python pipeline in `python/` is the primary implementation. An equivalent R implementation in `R/` is provided so the analysis can also be reproduced in R.
 
 The pipeline:
 
@@ -22,11 +24,19 @@ The pipeline:
 ```
 nuhdss-va-ml/
 ├── README.md                    <- this file
-├── run_all.R                    <- runs the full pipeline
-├── install_packages.R           <- installs required R packages
 ├── CITATION.cff                 <- citation metadata
 ├── LICENSE                      <- MIT licence (code only)
-├── R/
+├── requirements.txt             <- Python package requirements
+├── python/                      <- PRIMARY PIPELINE (Python / scikit-learn)
+│   ├── config.py                <- paths, settings, shared helpers
+│   ├── modeling.py              <- model definitions, CV tuning, metrics
+│   ├── 01_data_cleaning.py      <- sample definition, cause mapping, predictors
+│   ├── 02_eda.py                <- Table 1, Figures 1–4, InterVA agreement (Figure 5)
+│   ├── 03_model_training.py     <- split, oversampling, CV tuning, final models
+│   ├── 04_evaluation.py         <- test-set metrics (Figures 6–8), interpretability (Figures 9–10)
+│   ├── 05_robustness_4class.py  <- four-category robustness check, Figure 11
+│   └── run_all.py               <- runs the full Python pipeline
+├── R/                           <- equivalent R implementation
 │   ├── 00_setup.R               <- packages, paths, settings, helper functions
 │   ├── 01_data_preparation.R    <- sample definition, cause mapping, predictors
 │   ├── 02_descriptives.R        <- Table 1, Figures 1–4
@@ -35,23 +45,27 @@ nuhdss-va-ml/
 │   ├── 05_evaluation.R          <- test-set metrics, Figures 6–8
 │   ├── 06_interpretability.R    <- RF importance and coefficients, Figures 9–10
 │   └── 07_robustness_4class.R   <- four-category robustness check, Figure 11
+├── run_all.R                    <- runs the full R pipeline
+├── install_packages.R           <- installs required R packages
 ├── docs/
 │   ├── methods.md               <- step-by-step description of the analysis
 │   └── data_dictionary.md       <- variables used and how they were coded
 ├── data/
 │   └── README.md                <- how to obtain the data (data are not included)
-└── outputs/                     <- created when the pipeline runs
-    ├── figures/
-    ├── tables/
-    └── models/
+└── outputs/                     <- created when the pipelines run
+    ├── python/{figures,tables,models}
+    ├── figures/  tables/  models/   (R)
 ```
 
 ## Requirements
 
-* R ≥ 4.2
-* R packages: `haven`, `dplyr`, `tidyr`, `forcats`, `readr`, `purrr`, `tibble`, `ggplot2`, `scales`, `nnet`, `glmnet`, `ranger`, `caret`, `pROC`
+**Python (primary):** Python ≥ 3.9 with `numpy`, `pandas`, `scikit-learn`, `scipy`, `matplotlib`, `seaborn`, `joblib`.
 
-Install them once:
+```bash
+pip install -r requirements.txt
+```
+
+**R (optional):** R ≥ 4.2 with `haven`, `dplyr`, `tidyr`, `forcats`, `readr`, `purrr`, `tibble`, `ggplot2`, `scales`, `nnet`, `glmnet`, `ranger`, `caret`, `pROC`.
 
 ```r
 source("install_packages.R")
@@ -68,12 +82,15 @@ Place the file `Verbalautopsy_2002-2015_NUHDSS.dta` in the `data/` folder before
 From the repository root:
 
 ```bash
-Rscript run_all.R
+python python/run_all.py      # Python pipeline -> outputs/python/
+Rscript run_all.R             # R pipeline      -> outputs/
 ```
 
-Or run the scripts in `R/` in numerical order. Each script reads the outputs of the previous ones, so they can also be run individually after `01_data_preparation.R`. The full pipeline takes a few minutes on a standard laptop; most of the time is spent on cross-validation.
+Scripts can also be run one at a time in numerical order (each reads the outputs of the previous one). The Python pipeline takes a few minutes on a standard laptop; most of the time is spent on cross-validation of the elastic-net and Random Forest models.
 
 ## Outputs and link to the manuscript
+
+Both pipelines write files with the same names (Python: `outputs/python/…`; R: `outputs/…`).
 
 | Output | Manuscript |
 |---|---|
@@ -92,14 +109,14 @@ Or run the scripts in `R/` in numerical order. Each script reads the outputs of 
 | `tables/class_performance_6class.csv` | Class-level performance |
 | `tables/cv_results_6class.csv` | Hyperparameter tuning results |
 | `tables/dropped_predictors.csv` | Predictors removed in preprocessing |
-| `sessionInfo.txt` | R and package versions used |
+| `python/environment.txt`, `sessionInfo.txt` | Python / R and package versions used |
 
 ## Reproducibility notes
 
-* All random steps use a single seed (`SEED` in `R/00_setup.R`).
-* All analysis settings (test proportion, folds, tuning grids, filtering thresholds) are defined in one place, `R/00_setup.R`.
-* `OVERSAMPLE_IN_CV = FALSE` reproduces the procedure described in the manuscript: the training set is oversampled first and hyperparameters are then tuned by cross-validation on it. Because duplicated records can then fall in both the training and validation folds, cross-validated accuracy is optimistic, especially for Random Forest. Setting `OVERSAMPLE_IN_CV = TRUE` oversamples inside each training fold only and gives an unbiased estimate. The held-out test set is never oversampled in either setting.
-* Exact numbers can differ slightly from those reported in the manuscript because of differences in software and random number generation. See `docs/methods.md` for details of the sample derivation.
+* All random steps use a single seed (`SEED`, set in `python/config.py` and `R/00_setup.R`).
+* All analysis settings (test proportion, folds, tuning grids, filtering thresholds) are defined in one place per language: `python/config.py` and `R/00_setup.R`.
+* `OVERSAMPLE_IN_CV = False` (Python) / `FALSE` (R) reproduces the procedure described in the manuscript: the training set is oversampled first and hyperparameters are then tuned by cross-validation on it. Because duplicated records can then fall in both the training and validation folds, cross-validated accuracy is optimistic, especially for Random Forest. Setting it to `True`/`TRUE` oversamples inside each training fold only and gives an unbiased estimate. The held-out test set is never oversampled in either setting.
+* Exact numbers can differ slightly from those reported in the manuscript, and between the Python and R pipelines, because of differences in software versions, solvers and random number generation. See `docs/methods.md` for details of the sample derivation.
 
 ## Citation
 
